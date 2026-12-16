@@ -110,6 +110,15 @@ class Hiera
                 decrypted_parser = Parser::ParserFactory.decrypted_parser
                 edited_tokens = decrypted_parser.parse(edited_file)
 
+                # A DEC marker with no closing ]! is not recognised as a token, so it would be
+                # written back verbatim - i.e. the secret would be saved in plain text (issue #247).
+                # Refuse to save rather than silently leak it.
+                if edited_tokens.any? { |t| t.is_a?(Parser::NonMatchToken) && t.match =~ /DEC(?:\(\d+\))?::\w+\[/ }
+                  raise StandardError,
+                        "Found a DEC[...] marker with no closing ']!' - refusing to save because the " \
+                        'value would be stored in plain text. Fix the tag and run edit again.'
+                end
+
                 # check that the tokens haven't been copy / pasted
                 used_ids = edited_tokens.find_all { |t| t.class.name =~ /::EncToken$/ and !t.id.nil? }.map { |t| t.id }
                 if used_ids.length != used_ids.uniq.length
