@@ -54,6 +54,13 @@ Feature: eyaml editing
     When I run `eyaml edit test_input.eyaml`
     Then the file "test_input.eyaml" should not match /#| This is eyaml edit mode/
 
+  Scenario: a DEC marker with no closing bracket must not be saved as plain text
+    Given my EDITOR is set to "./append_dangling.sh"
+    When I run `bash -c 'cp test_edit.yaml test_edit.eyaml'`
+    When I run `eyaml edit test_edit.eyaml`
+    Then the stderr should contain "refusing to save"
+    And the file "test_edit.eyaml" should not match /supersecret/
+
   Scenario: editing a non-existant eyaml file should give you a blank file
     Given my EDITOR is set to "/bin/cat"
     When I run `bash -c 'rm non-existant-file.eyaml'`
