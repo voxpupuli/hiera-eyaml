@@ -36,6 +36,10 @@ class Hiera
         end
 
         def self.secure_file_delete(args)
+          # NOTE: overwriting in place does not reliably erase the data on
+          # copy-on-write or journaling filesystems or on SSDs (wear levelling
+          # means the new bytes may land on different physical blocks). It is a
+          # best-effort measure, not a guarantee that the plaintext is gone.
           file = File.open(args[:file], 'r+')
           num_bytes = args[:num_bytes]
           [0xff, 0x55, 0xaa, 0x00].each do |byte|
@@ -48,11 +52,14 @@ class Hiera
         end
 
         def self.write_tempfile(data_to_write)
-          file = Tempfile.open(['eyaml_edit', '.yaml'])
+          # Tempfile.create makes a uniquely-named file atomically (O_EXCL) with
+          # mode 0600 and does NOT auto-delete it. The previous Tempfile.open +
+          # close! + File.open(path) sequence deleted the file and then recreated
+          # it at the same predictable path, leaving a window in which a local
+          # attacker on a shared temp dir could plant a symlink at that path and
+          # redirect the decrypted plaintext (a TOCTOU / symlink race).
+          file = Tempfile.create(['eyaml_edit', '.yaml'])
           path = file.path
-          file.close!
-
-          file = File.open(path, 'w')
           file.chmod(0o600)
           if ENV['OS'] == 'Windows_NT'
             # Windows doesn't support chmod
