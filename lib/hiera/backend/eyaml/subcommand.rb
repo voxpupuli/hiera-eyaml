@@ -40,7 +40,11 @@ class Hiera
           # Home directory
           env_home = ENV.fetch('HOME', nil)
           config_paths += ["#{env_home}/.eyaml/config.yaml"] if env_home
-          # Relative to current directory
+          # Relative to current directory. NOTE: this reads a config file from
+          # whatever directory eyaml is run in, so running eyaml inside an
+          # attacker-prepared directory picks up that directory's config (an
+          # untrusted search path, cf. CVE-2014-3248 in hiera). Kept for
+          # backwards compatibility; flagged here for maintainers.
           config_paths += ['.eyaml/config.yaml']
           # Explicit ENV variable.
           env_eyaml_config = ENV.fetch('EYAML_CONFIG', nil)
@@ -51,7 +55,10 @@ class Hiera
             next unless config_file and File.file? config_file
 
             begin
-              yaml_contents = YAML.load_file(config_file)
+              # safe_load (not load_file): config is untrusted input. Use
+              # safe_load(File.read ...) rather than safe_load_file so it also
+              # works on Ruby 2.7/3.0 (Psych 3), which the gemspec still allows.
+              yaml_contents = YAML.safe_load(File.read(config_file))
               config[:options].merge! yaml_contents
               config[:sources].push(config_file)
             rescue StandardError

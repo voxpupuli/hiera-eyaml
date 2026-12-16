@@ -33,7 +33,11 @@ class Hiera
           next unless File.exist?(eyaml_file)
 
           data = @cache.read(eyaml_file, Hash) do |data|
-            YAML.load(data) || {}
+            # safe_load (not load): an .eyaml data file is untrusted input. On
+            # Ruby >= 3.1 YAML.load already aliases safe_load, but the gemspec
+            # still allows 2.7/3.0 where plain load instantiates arbitrary
+            # objects. Being explicit keeps it safe on every supported engine.
+            YAML.safe_load(data) || {}
           end
 
           next if data.empty?
