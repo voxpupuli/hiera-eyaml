@@ -79,6 +79,8 @@ class Hiera
             EncryptHelper.write_important_file filename: private_key, content: key.to_pem, mode: 0o600
 
             cert = OpenSSL::X509::Certificate.new
+            cert.subject = OpenSSL::X509::Name.parse('/CN=hiera-eyaml')
+            cert.issuer = cert.subject
             # In JRuby implementation of openssl, not_before and not_after
             # are required to sign cert with key and digest. Signing the
             # certificate is only required for Ruby 2.7 to call cert.to_pem.

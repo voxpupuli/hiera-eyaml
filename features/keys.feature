@@ -7,6 +7,8 @@ Feature: eyaml key generation
   Scenario: create some pkcs7 keys
     When I run `eyaml createkeys --pkcs7-public-key keys/new_public_key.pem --pkcs7-private-key keys/new_private_key.pem`
     Then the output should match /Keys created OK/
+    When I run `openssl x509 -in keys/new_public_key.pem -noout -issuer`
+    Then the output should contain "hiera-eyaml"
 
   Scenario: decline to overwrite some pkcs7 keys
     When I run `touch keys/new_private_key.pem`
