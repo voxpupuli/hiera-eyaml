@@ -14,13 +14,12 @@ class Hiera
             raise StandardError,
                   'User aborted'
           end
-          # Use File.open, not Kernel#open: a filename beginning with "|" makes
+          # File.write, not Kernel#open: a filename beginning with "|" makes
           # Kernel#open spawn a subprocess (IO.popen), so an attacker-controlled
           # key path (e.g. a planted ./.eyaml/config.yaml with
           # `pkcs7_public_key: "|cmd"`) would run a command on `eyaml createkeys`.
-          File.open("#{filename}", 'w') do |io|
-            io.write(content)
-          end
+          # File.write always treats its argument as a filename, never a command.
+          File.write("#{filename}", content)
           File.chmod(mode, filename) unless mode.nil?
         end
 
