@@ -31,3 +31,12 @@ Feature: eyaml key generation
   Scenario: create some plaintext keys
     When I run `eyaml createkeys -n plaintext`
     Then the output should match /success/
+
+  Scenario: createkeys does not run a command embedded in a key path
+    Given a file named ".eyaml/config.yaml" with:
+      """
+      pkcs7_private_key: "|ruby -e \"File.write('pwned.txt','pwned')\""
+      pkcs7_public_key: keys/new_public_key.pem
+      """
+    When I run `eyaml createkeys`
+    Then the file named "pwned.txt" should not exist
